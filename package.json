@@ -1,0 +1,33 @@
+{
+  "name": "travel-tracker-web-app",
+  "version": "1.0.0",
+  "description": "Una aplicación web para trackear países visitados - versión gratis de Been App",
+  "main": "index.html",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "dev": "python3 -m http.server 8000",
+    "open": "python3 -m http.server 8000 && python3 -m webbrowser 'http://localhost:8000'"
+  },
+  "keywords": [
+    "travel",
+    "tracker",
+    "map",
+    "countries",
+    "been-app",
+    "javascript",
+    "leaflet",
+    "open-source"
+  ],
+  "author": "Tu Nombre",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tu-usuario/travel-tracker-app.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tu-usuario/travel-tracker-app/issues"
+  },
+  "homepage": "https://github.com/tu-usuario/travel-tracker-app#readme",
+  "dependencies": {},
+  "devDependencies": {}
+}

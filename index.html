@@ -1,0 +1,2824 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Travel Tracker - Mi Mapa del Mundo</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Font Awesome for hamburger icon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Google Fonts (Airbnb Cereal alternatives) -->
+    <link href="https://fonts.googleapis.com/css2?family=Circular+Std:wght@400;500;600;700;900&family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* Airbnb Design System Colors */
+            --palette-bg-primary-core: #ff385c; /* Rausch Red */
+            --palette-bg-tertiary-core: #e00b41; /* Deep Rausch */
+            --palette-text-primary: #222222; /* Near Black */
+            --palette-text-focused: #3f3f3f; /* Focused Gray */
+            --palette-text-secondary: #6a6a6a; /* Secondary Gray */
+            --palette-text-primary-error: #c13515; /* Error Red */
+            --palette-text-legal: #428bff; /* Legal Blue */
+            --palette-border: #c1c1c1; /* Border Gray */
+            --palette-surface: #f2f2f2; /* Light Surface */
+            --palette-white: #ffffff; /* Pure White */
+            
+            /* Airbnb Spacing System (8px base) */
+            --spacing-2: 2px;
+            --spacing-3: 3px;
+            --spacing-4: 4px;
+            --spacing-6: 6px;
+            --spacing-8: 8px;
+            --spacing-10: 10px;
+            --spacing-11: 11px;
+            --spacing-12: 12px;
+            --spacing-15: 15px;
+            --spacing-16: 16px;
+            --spacing-22: 22px;
+            --spacing-24: 24px;
+            --spacing-32: 32px;
+            
+            /* Airbnb Border Radius Scale */
+            --radius-subtle: 4px;
+            --radius-standard: 8px;
+            --radius-badge: 14px;
+            --radius-card: 20px;
+            --radius-large: 32px;
+            --radius-circle: 50%;
+            
+            /* Airbnb Shadows */
+            --shadow-card: rgba(0,0,0,0.02) 0px 0px 0px 1px, rgba(0,0,0,0.04) 0px 2px 6px, rgba(0,0,0,0.1) 0px 4px 8px;
+            --shadow-hover: rgba(0,0,0,0.08) 0px 4px 12px;
+            --shadow-focus: 0 0 0 2px var(--palette-bg-primary-core);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Circular Std', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--palette-white);
+            color: var(--palette-text-primary);
+            line-height: 1.43;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Hamburger Menu Styles */
+        .menu-toggle {
+            display: block;
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1001;
+            background: var(--palette-bg-primary-core);
+            color: white;
+            border: none;
+            border-radius: var(--radius-circle);
+            width: 48px;
+            height: 48px;
+            font-size: 18px;
+            cursor: pointer;
+            box-shadow: var(--shadow-card);
+            transition: all 0.3s ease;
+        }
+
+        .menu-toggle:hover {
+            background: var(--palette-bg-tertiary-core);
+            transform: scale(1.05);
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 998;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .sidebar-overlay.active {
+            display: block;
+            opacity: 1;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            right: -350px;
+            width: 350px;
+            height: 100%;
+            background: var(--palette-white);
+            box-shadow: -2px 0 10px rgba(0, 0, 0, 0.1);
+            z-index: 999;
+            transition: right 0.3s ease;
+            overflow-y: auto;
+            padding: 80px 24px 24px;
+        }
+
+        .sidebar.active {
+            right: 0;
+        }
+
+        .sidebar-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--palette-text-secondary);
+            transition: color 0.2s ease;
+        }
+
+        .sidebar-close:hover {
+            color: var(--palette-bg-primary-core);
+        }
+
+        .menu-nav {
+            margin-bottom: 32px;
+        }
+
+        .menu-nav-item {
+            display: block;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--palette-border);
+            color: var(--palette-text-primary);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 16px;
+            transition: color 0.2s ease;
+        }
+
+        .menu-nav-item:hover {
+            color: var(--palette-bg-primary-core);
+        }
+
+        .menu-nav-item.active {
+            color: var(--palette-bg-primary-core);
+            font-weight: 600;
+        }
+
+        /* Dashboard Styles */
+        .dashboard-view {
+            display: block;
+        }
+
+        .countries-view {
+            display: none;
+        }
+
+        .dashboard-grid {
+            padding: 80px 16px 16px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .dashboard-card {
+            background: var(--palette-white);
+            border-radius: var(--radius-card);
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-card);
+            border: 1px solid var(--palette-border);
+        }
+
+        .dashboard-card h3 {
+            font-family: 'Inter', 'Circular Std', sans-serif;
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--palette-text-primary);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--palette-surface);
+            border-radius: var(--radius-standard);
+            padding: 20px;
+            text-align: center;
+            transition: transform 0.2s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-number {
+            font-family: 'Inter', 'Circular Std', sans-serif;
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--palette-bg-primary-core);
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--palette-text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.32px;
+        }
+
+        .mini-map {
+            height: 200px;
+            border-radius: var(--radius-standard);
+            overflow: hidden;
+            background: var(--palette-surface);
+            position: relative;
+        }
+
+        .recent-countries {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .country-tag {
+            background: var(--palette-surface);
+            color: var(--palette-text-primary);
+            padding: 6px 12px;
+            border-radius: var(--radius-badge);
+            font-size: 12px;
+            font-weight: 500;
+            border: 1px solid var(--palette-border);
+        }
+
+        .country-tag.visited {
+            background: var(--palette-bg-primary-core);
+            color: white;
+            border-color: var(--palette-bg-primary-core);
+        }
+
+        /* Travel Timeline Styles */
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--palette-border);
+            transform: translateX(-50%);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin: 20px 0;
+            width: 100%;
+            display: flex;
+            align-items: center;
+        }
+
+        .timeline-item:nth-child(odd) {
+            flex-direction: row;
+        }
+
+        .timeline-item:nth-child(even) {
+            flex-direction: row-reverse;
+        }
+
+        .timeline-content {
+            width: 45%;
+            padding: 16px;
+            background: var(--palette-white);
+            border-radius: var(--radius-standard);
+            box-shadow: var(--shadow-card);
+            border: 1px solid var(--palette-border);
+            margin: 0 20px;
+        }
+
+        .timeline-date {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--palette-bg-primary-core);
+            color: white;
+            padding: 8px 16px;
+            border-radius: var(--radius-badge);
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            z-index: 1;
+        }
+
+        .timeline-countries {
+            margin-top: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .timeline-country {
+            background: var(--palette-surface);
+            padding: 4px 8px;
+            border-radius: var(--radius-badge);
+            font-size: 11px;
+            color: var(--palette-text-focused);
+        }
+
+        /* Diary Entry Styles */
+        .diary-entry {
+            background: var(--palette-white);
+            border: 1px solid var(--palette-border);
+            border-radius: var(--radius-standard);
+            padding: 16px;
+            margin-bottom: 16px;
+            transition: transform 0.2s ease;
+        }
+
+        .diary-entry:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-card);
+        }
+
+        .diary-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--palette-border);
+        }
+
+        .diary-country {
+            font-weight: 600;
+            color: var(--palette-bg-primary-core);
+            font-size: 18px;
+        }
+
+        .diary-date {
+            font-size: 12px;
+            color: var(--palette-text-secondary);
+        }
+
+        .diary-content {
+            color: var(--palette-text-focused);
+            line-height: 1.6;
+            margin-bottom: 12px;
+        }
+
+        .diary-photos {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .diary-photo {
+            width: 60px;
+            height: 60px;
+            border-radius: var(--radius-standard);
+            background: var(--palette-surface);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--palette-text-secondary);
+            font-size: 12px;
+            border: 1px solid var(--palette-border);
+        }
+
+        .diary-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .diary-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: var(--radius-badge);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .diary-btn-edit {
+            background: var(--palette-surface);
+            color: var(--palette-text-primary);
+        }
+
+        .diary-btn-edit:hover {
+            background: var(--palette-border);
+        }
+
+        .diary-btn-delete {
+            background: var(--palette-text-primary-error);
+            color: white;
+        }
+
+        .diary-btn-delete:hover {
+            background: var(--palette-bg-tertiary-core);
+        }
+
+        /* Country Details Form */
+        .country-details-form {
+            display: grid;
+            gap: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .form-group label {
+            font-weight: 500;
+            color: var(--palette-text-focused);
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            padding: 8px 12px;
+            border: 1px solid var(--palette-border);
+            border-radius: var(--radius-standard);
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            transition: border-color 0.2s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--palette-bg-primary-core);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .btn-save {
+            background: var(--palette-bg-primary-core);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: var(--radius-standard);
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .btn-save:hover {
+            background: var(--palette-bg-tertiary-core);
+        }
+
+        .btn-cancel {
+            background: var(--palette-surface);
+            color: var(--palette-text-primary);
+            border: none;
+            padding: 8px 16px;
+            border-radius: var(--radius-standard);
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .btn-cancel:hover {
+            background: var(--palette-border);
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--palette-white);
+            border-radius: var(--radius-card);
+            padding: 24px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--palette-border);
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--palette-text-primary);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--palette-text-secondary);
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-circle);
+            transition: all 0.2s ease;
+        }
+
+        .modal-close:hover {
+            background: var(--palette-surface);
+            color: var(--palette-text-primary);
+        }
+
+        /* Responsive adjustments */
+        @media (min-width: 768px) {
+            .menu-toggle {
+                display: none;
+            }
+            
+            .sidebar-overlay {
+                display: none !important;
+            }
+            
+            .sidebar {
+                position: static;
+                right: auto;
+                width: auto;
+                height: auto;
+                box-shadow: none;
+                z-index: auto;
+                padding: 24px;
+                max-height: none;
+            }
+            
+            .sidebar-close {
+                display: none;
+            }
+            
+            .menu-nav {
+                display: none;
+            }
+            
+            .dashboard-grid {
+                padding: 24px;
+            }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: var(--palette-white);
+            min-height: 100vh;
+            position: relative;
+        }
+
+        .header {
+            background: var(--palette-white);
+            color: var(--palette-text-primary);
+            padding: var(--spacing-32) var(--spacing-24);
+            text-align: center;
+            border-bottom: 1px solid var(--palette-border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            font-family: 'Inter', 'Circular Std', -apple-system, sans-serif;
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--palette-text-primary);
+            margin-bottom: var(--spacing-8);
+            letter-spacing: -0.44px;
+        }
+
+        .header p {
+            font-size: 16px;
+            font-weight: 400;
+            color: var(--palette-text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            background: var(--palette-white);
+            padding: var(--spacing-24);
+            border-bottom: 1px solid var(--palette-border);
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: var(--spacing-12);
+        }
+
+        .stat-number {
+            font-family: 'Inter', 'Circular Std', sans-serif;
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--palette-text-primary);
+            letter-spacing: -0.18px;
+            margin-bottom: var(--spacing-4);
+        }
+
+        .stat-label {
+            font-size: 14px;
+            font-weight: 400;
+            color: var(--palette-text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.32px;
+        }
+
+        .progress-container {
+            padding: var(--spacing-24);
+            background: var(--palette-white);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--palette-surface);
+            border-radius: var(--radius-standard);
+            overflow: hidden;
+            margin: var(--spacing-16) 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--palette-bg-primary-core);
+            border-radius: var(--radius-standard);
+            width: 0%;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .progress-text {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--palette-text-secondary);
+            text-align: center;
+            margin-top: var(--spacing-8);
+        }
+
+        .main-content {
+            display: flex;
+            min-height: 600px;
+            background: var(--palette-white);
+        }
+
+        .map-container {
+            flex: 2;
+            position: relative;
+            background: var(--palette-white);
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+            border-radius: var(--radius-card);
+            margin: var(--spacing-24);
+            box-shadow: var(--shadow-card);
+        }
+
+        .sidebar {
+            flex: 1;
+            background: var(--palette-white);
+            padding: var(--spacing-24) var(--spacing-24) var(--spacing-32);
+            overflow-y: auto;
+            max-height: calc(100vh - 200px);
+        }
+
+        .sidebar h3 {
+            font-family: 'Inter', 'Circular Std', sans-serif;
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--palette-text-primary);
+            margin-bottom: var(--spacing-24);
+            letter-spacing: -0.44px;
+            line-height: 1.18;
+        }
+
+        .continent-section {
+            margin-bottom: var(--spacing-32);
+        }
+
+        .continent-title {
+            background: var(--palette-surface);
+            color: var(--palette-text-primary);
+            padding: var(--spacing-12) var(--spacing-16);
+            border-radius: var(--radius-badge);
+            font-weight: 600;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.32px;
+            margin-bottom: var(--spacing-12);
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-8);
+        }
+
+        .country-item {
+            display: flex;
+            align-items: center;
+            padding: var(--spacing-12) var(--spacing-16);
+            border-bottom: 1px solid var(--palette-border);
+            transition: background-color 0.2s ease;
+            border-radius: var(--radius-standard);
+            margin-bottom: var(--spacing-2);
+        }
+
+        .country-item:hover {
+            background: var(--palette-surface);
+        }
+
+        .country-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            margin-right: var(--spacing-12);
+            border: 2px solid var(--palette-border);
+            border-radius: var(--radius-standard);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .country-item input[type="checkbox"]:checked {
+            background: var(--palette-bg-primary-core);
+            border-color: var(--palette-bg-primary-core);
+        }
+
+        .country-item input[type="checkbox"]:checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .country-item label {
+            cursor: pointer;
+            flex: 1;
+            font-size: 14px;
+            font-weight: 400;
+            color: var(--palette-text-primary);
+            line-height: 1.43;
+            user-select: none;
+        }
+
+        .country-item.visited {
+            background: linear-gradient(to right, rgba(255, 56, 92, 0.05), transparent);
+            border-left: 3px solid var(--palette-bg-primary-core);
+        }
+
+        .country-item.visited label {
+            font-weight: 500;
+            color: var(--palette-text-focused);
+        }
+
+        .controls {
+            padding: var(--spacing-32) var(--spacing-24);
+            background: var(--palette-white);
+            border-top: 1px solid var(--palette-border);
+            text-align: center;
+        }
+
+        .btn {
+            background: var(--palette-text-primary);
+            color: var(--palette-white);
+            border: none;
+            padding: var(--spacing-12) var(--spacing-24);
+            border-radius: var(--radius-standard);
+            font-family: 'Inter', 'Circular Std', sans-serif;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin: var(--spacing-8);
+            position: relative;
+            overflow: hidden;
+            line-height: 1.25;
+        }
+
+        .btn:hover {
+            background: var(--palette-bg-primary-core);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+
+        .btn:focus {
+            outline: none;
+            box-shadow: var(--shadow-focus);
+        }
+
+        .btn-secondary {
+            background: var(--palette-surface);
+            color: var(--palette-text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--palette-border);
+            color: var(--palette-text-primary);
+        }
+
+        .chart-container {
+            margin: var(--spacing-32) var(--spacing-24);
+            background: var(--palette-white);
+            border-radius: var(--radius-card);
+            padding: var(--spacing-24);
+            box-shadow: var(--shadow-card);
+            height: 400px;
+        }
+
+        .chart-title {
+            font-family: 'Inter', 'Circular Std', sans-serif;
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--palette-text-primary);
+            margin-bottom: var(--spacing-16);
+            letter-spacing: -0.18px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .map-container {
+                height: 400px;
+            }
+            
+            .stats-bar {
+                flex-direction: column;
+                gap: var(--spacing-16);
+            }
+            
+            .sidebar {
+                max-height: none;
+                padding: var(--spacing-16);
+            }
+            
+            .header {
+                padding: var(--spacing-24) var(--spacing-16);
+            }
+            
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .dashboard-grid {
+                padding: 60px 12px 12px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 8px;
+            }
+
+            .stat-card {
+                padding: 12px 8px;
+            }
+
+            .stat-number {
+                font-size: 20px;
+            }
+
+            .stat-label {
+                font-size: 10px;
+            }
+
+            .dashboard-card {
+                padding: 16px;
+                margin-bottom: 16px;
+            }
+
+            .dashboard-card h3 {
+                font-size: 16px;
+            }
+
+            .menu-toggle {
+                top: 12px;
+                left: 12px;
+                width: 40px;
+                height: 40px;
+                font-size: 16px;
+            }
+
+            .sidebar {
+                width: 300px;
+                right: -300px;
+            }
+
+            .mini-map {
+                height: 150px;
+            }
+
+            .recent-countries {
+                gap: 4px;
+            }
+
+            .country-tag {
+                font-size: 10px;
+                padding: 4px 8px;
+            }
+
+            .btn {
+                padding: 8px 16px;
+                font-size: 14px;
+                margin: 4px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .stat-number {
+                font-size: 18px;
+            }
+
+            .stat-label {
+                font-size: 9px;
+            }
+
+            .sidebar {
+                width: 280px;
+                right: -280px;
+                padding: 60px 16px 16px;
+            }
+
+            .continent-title {
+                font-size: 12px;
+                padding: 8px 12px;
+            }
+
+            .country-item {
+                padding: 8px 12px;
+            }
+
+            .country-item label {
+                font-size: 12px;
+            }
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid var(--palette-border);
+            border-radius: 50%;
+            border-top-color: var(--palette-bg-primary-core);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Notification Animations */
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+
+        /* Airbnb-style circular buttons */
+        .circular-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-circle);
+            background: var(--palette-surface);
+            border: none;
+            color: var(--palette-text-primary);
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-card);
+        }
+
+        .circular-btn:hover {
+            background: var(--palette-white);
+            box-shadow: var(--shadow-hover);
+            transform: scale(1.05);
+        }
+
+        .circular-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Floating Action Button (Airbnb style) */
+        .fab {
+            position: fixed;
+            bottom: var(--spacing-24);
+            right: var(--spacing-24);
+            width: 56px;
+            height: 56px;
+            border-radius: var(--radius-circle);
+            background: var(--palette-bg-primary-core);
+            color: var(--palette-white);
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: var(--shadow-card);
+            transition: all 0.2s ease;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .fab:hover {
+            background: var(--palette-bg-tertiary-core);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+    </style>
+</head>
+<body>
+    <!-- Hamburger Menu Toggle -->
+    <button class="menu-toggle" onclick="toggleMenu()">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <!-- Sidebar Overlay -->
+    <div class="sidebar-overlay" onclick="closeMenu()"></div>
+
+    <!-- Sidebar Menu -->
+    <div class="sidebar" id="sidebar">
+        <button class="sidebar-close" onclick="closeMenu()">
+            <i class="fas fa-times"></i>
+        </button>
+        
+        <nav class="menu-nav">
+            <a href="#" class="menu-nav-item active" onclick="showDashboard(event)">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a href="#" class="menu-nav-item" onclick="showCountries(event)">
+                <i class="fas fa-globe"></i> Países
+            </a>
+            <a href="#" class="menu-nav-item" onclick="showTravelHistory(event)">
+                <i class="fas fa-history"></i> Historial
+            </a>
+            <a href="#" class="menu-nav-item" onclick="showTravelDiary(event)">
+                <i class="fas fa-book"></i> Diario
+            </a>
+            <a href="#" class="menu-nav-item" onclick="showMap(event)">
+                <i class="fas fa-map"></i> Mapa
+            </a>
+            <a href="#" class="menu-nav-item" onclick="showStats(event)">
+                <i class="fas fa-chart-pie"></i> Estadísticas
+            </a>
+        </nav>
+
+        <h3>📋 Selecciona Países (195 Total)</h3>
+        
+        <div class="continent-section">
+            <div class="continent-title">
+                🌎 América (35)
+            </div>
+            <div id="america-list"></div>
+        </div>
+        
+        <div class="continent-section">
+            <div class="continent-title">
+                🌍 Europa (44)
+            </div>
+            <div id="europe-list"></div>
+        </div>
+        
+        <div class="continent-section">
+            <div class="continent-title">
+                🌏 Asia (49)
+            </div>
+            <div id="asia-list"></div>
+        </div>
+        
+        <div class="continent-section">
+            <div class="continent-title">
+                🌍 África (54)
+            </div>
+            <div id="africa-list"></div>
+        </div>
+        
+        <div class="continent-section">
+            <div class="continent-title">
+                🇴🇨 Oceanía (14)
+            </div>
+            <div id="oceania-list"></div>
+        </div>
+    </div>
+
+    <!-- Dashboard View -->
+    <div id="dashboard-view" class="dashboard-view">
+        <div class="dashboard-grid">
+            <!-- Welcome Card -->
+            <div class="dashboard-card">
+                <h3><i class="fas fa-home"></i> Bienvenido a Travel Tracker</h3>
+                <p>Marca los países que has visitado y descubre tu porcentaje del mundo explorado. Usa el menú ☰ para acceder a la lista completa de países.</p>
+            </div>
+
+            <!-- Stats Overview -->
+            <div class="dashboard-card">
+                <h3><i class="fas fa-chart-bar"></i> Resumen de Viajes</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="dashTotalCountries">0</div>
+                        <div class="stat-label">Países</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="dashWorldPercentage">0%</div>
+                        <div class="stat-label">del Mundo</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="dashTotalContinents">0</div>
+                        <div class="stat-label">Continentes</div>
+                    </div>
+                </div>
+                
+                <div class="progress-bar">
+                    <div class="progress-fill" id="dashProgressFill"></div>
+                </div>
+                <div class="progress-text" id="dashProgressText">0 de 195 países visitados</div>
+            </div>
+
+            <!-- Mini Map -->
+            <div class="dashboard-card">
+                <h3><i class="fas fa-map"></i> Mapa Rápido</h3>
+                <div class="mini-map" id="miniMap"></div>
+            </div>
+
+            <!-- Recent Countries -->
+            <div class="dashboard-card">
+                <h3><i class="fas fa-flag"></i> Países Visitados</h3>
+                <div class="recent-countries" id="recentCountries">
+                    <div class="country-tag">Selecciona países para verlos aquí</div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="dashboard-card">
+                <h3><i class="fas fa-bolt"></i> Acciones Rápidas</h3>
+                <div class="controls">
+                    <button class="btn" onclick="exportData()">📸 Exportar Mapa</button>
+                    <button class="btn btn-secondary" onclick="resetData()">🔄 Reiniciar</button>
+                    <button class="btn" onclick="shareProgress()">📤 Compartir</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Countries View -->
+    <div id="countries-view" class="countries-view">
+        <div class="container">
+            <div class="header">
+                <h1>🌍 Travel Tracker</h1>
+                <p>Marca los países que has visitado y descubre tu porcentaje del mundo explorado</p>
+            </div>
+
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div class="stat-number" id="totalCountries">0</div>
+                    <div class="stat-label">Países Visitados</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="worldPercentage">0%</div>
+                    <div class="stat-label">del Mundo</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="totalContinents">0</div>
+                    <div class="stat-label">Continentes</div>
+                </div>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text" id="progressText">0 de 195 países visitados</div>
+            </div>
+
+            <div class="main-content">
+                <div class="map-container">
+                    <div id="map"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart container for dashboard -->
+    <div class="chart-container" id="chartContainer" style="display: none;">
+        <div class="chart-title">Países Visitados por Continente</div>
+        <canvas id="continentChart"></canvas>
+    </div>
+
+    <!-- Travel History View -->
+    <div id="travel-history-view" class="dashboard-view" style="display: none;">
+        <div class="dashboard-grid">
+            <!-- Travel Timeline -->
+            <div class="dashboard-card">
+                <h3><i class="fas fa-timeline"></i> Línea de Tiempo de Viajes</h3>
+                <div id="travelTimeline">
+                    <p style="text-align: center; color: var(--palette-text-secondary);">Agrega fechas de viaje para ver tu línea de tiempo aquí</p>
+                </div>
+            </div>
+
+            <!-- Travel Statistics -->
+            <div class="dashboard-card">
+                <h3><i class="fas fa-calendar-alt"></i> Estadísticas por Año</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalTrips">0</div>
+                        <div class="stat-label">Viajes</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalDays">0</div>
+                        <div class="stat-label">Días</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="avgTripLength">0</div>
+                        <div class="stat-label">Promedio</div>
+                    </div>
+                </div>
+                <canvas id="yearChart" style="max-height: 200px;"></canvas>
+            </div>
+
+            <!-- Visited Countries with Dates -->
+            <div class="dashboard-card">
+                <h3><i class="fas fa-list"></i> Países Visitados</h3>
+                <div id="countriesWithDates">
+                    <p style="text-align: center; color: var(--palette-text-secondary);">Selecciona países y agrega fechas de visita</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Travel Diary View -->
+    <div id="travel-diary-view" class="dashboard-view" style="display: none;">
+        <div class="dashboard-grid">
+            <!-- Diary Entries -->
+            <div class="dashboard-card">
+                <h3><i class="fas fa-book-open"></i> Mi Diario de Viajes</h3>
+                <div id="diaryEntries">
+                    <p style="text-align: center; color: var(--palette-text-secondary);">Agrega notas y fotos de tus viajes</p>
+                </div>
+            </div>
+
+            <!-- Country Details -->
+            <div class="dashboard-card">
+                <h3><i class="fas fa-info-circle"></i> Detalles por País</h3>
+                <select id="countrySelect" onchange="loadCountryDetails()" style="width: 100%; padding: 8px; margin-bottom: 16px; border: 1px solid var(--palette-border); border-radius: var(--radius-standard);">
+                    <option value="">Selecciona un país visitado...</option>
+                </select>
+                <div id="countryDetails" style="display: none;">
+                    <!-- Country details will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JavaScript -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Datos COMPLETOS de todos los países del mundo - 195 países
+        const countries = {
+            america: [
+                {name: 'Antigua and Barbuda', code: 'AG', lat: 17.05, lng: -61.8},
+                {name: 'Argentina', code: 'AR', lat: -34.0, lng: -64.0},
+                {name: 'Bahamas', code: 'BS', lat: 24.25, lng: -76.0},
+                {name: 'Barbados', code: 'BB', lat: 13.1667, lng: -59.5333},
+                {name: 'Belize', code: 'BZ', lat: 17.25, lng: -88.75},
+                {name: 'Bolivia', code: 'BO', lat: -17.0, lng: -65.0},
+                {name: 'Brazil', code: 'BR', lat: -10.0, lng: -55.0},
+                {name: 'Canada', code: 'CA', lat: 60.0, lng: -95.0},
+                {name: 'Chile', code: 'CL', lat: -30.0, lng: -71.0},
+                {name: 'Colombia', code: 'CO', lat: 4.0, lng: -72.0},
+                {name: 'Costa Rica', code: 'CR', lat: 10.0, lng: -84.0},
+                {name: 'Cuba', code: 'CU', lat: 21.5, lng: -80.0},
+                {name: 'Dominica', code: 'DM', lat: 15.4167, lng: -61.3333},
+                {name: 'Dominican Republic', code: 'DO', lat: 19.0, lng: -70.6667},
+                {name: 'Ecuador', code: 'EC', lat: -2.0, lng: -77.5},
+                {name: 'El Salvador', code: 'SV', lat: 13.8333, lng: -88.9167},
+                {name: 'Grenada', code: 'GD', lat: 12.1167, lng: -61.6667},
+                {name: 'Guatemala', code: 'GT', lat: 15.5, lng: -90.25},
+                {name: 'Guyana', code: 'GY', lat: 5.0, lng: -59.0},
+                {name: 'Haiti', code: 'HT', lat: 19.0, lng: -72.4167},
+                {name: 'Honduras', code: 'HN', lat: 15.0, lng: -86.5},
+                {name: 'Jamaica', code: 'JM', lat: 18.25, lng: -77.5},
+                {name: 'Mexico', code: 'MX', lat: 23.0, lng: -102.0},
+                {name: 'Nicaragua', code: 'NI', lat: 13.0, lng: -85.0},
+                {name: 'Panama', code: 'PA', lat: 9.0, lng: -80.0},
+                {name: 'Paraguay', code: 'PY', lat: -23.0, lng: -58.0},
+                {name: 'Peru', code: 'PE', lat: -10.0, lng: -76.0},
+                {name: 'Saint Kitts and Nevis', code: 'KN', lat: 17.3333, lng: -62.75},
+                {name: 'Saint Lucia', code: 'LC', lat: 13.8833, lng: -61.1333},
+                {name: 'Saint Vincent and the Grenadines', code: 'VC', lat: 13.25, lng: -61.2},
+                {name: 'Suriname', code: 'SR', lat: 4.0, lng: -56.0},
+                {name: 'Trinidad and Tobago', code: 'TT', lat: 11.0, lng: -61.0},
+                {name: 'United States', code: 'US', lat: 38.0, lng: -97.0},
+                {name: 'Uruguay', code: 'UY', lat: -33.0, lng: -56.0},
+                {name: 'Venezuela', code: 'VE', lat: 8.0, lng: -66.0}
+            ],
+            europe: [
+                {name: 'Albania', code: 'AL', lat: 41.0, lng: 20.0},
+                {name: 'Andorra', code: 'AD', lat: 42.5, lng: 1.6},
+                {name: 'Austria', code: 'AT', lat: 47.3333, lng: 13.3333},
+                {name: 'Belarus', code: 'BY', lat: 53.0, lng: 28.0},
+                {name: 'Belgium', code: 'BE', lat: 50.8333, lng: 4.0},
+                {name: 'Bosnia and Herzegovina', code: 'BA', lat: 44.0, lng: 18.0},
+                {name: 'Bulgaria', code: 'BG', lat: 43.0, lng: 25.0},
+                {name: 'Croatia', code: 'HR', lat: 45.1667, lng: 15.5},
+                {name: 'Cyprus', code: 'CY', lat: 35.0, lng: 33.0},
+                {name: 'Czech Republic', code: 'CZ', lat: 49.75, lng: 15.5},
+                {name: 'Denmark', code: 'DK', lat: 56.0, lng: 10.0},
+                {name: 'Estonia', code: 'EE', lat: 59.0, lng: 26.0},
+                {name: 'Finland', code: 'FI', lat: 64.0, lng: 26.0},
+                {name: 'France', code: 'FR', lat: 46.0, lng: 2.0},
+                {name: 'Germany', code: 'DE', lat: 51.0, lng: 9.0},
+                {name: 'Greece', code: 'GR', lat: 39.0, lng: 22.0},
+                {name: 'Hungary', code: 'HU', lat: 47.0, lng: 20.0},
+                {name: 'Iceland', code: 'IS', lat: 65.0, lng: -18.0},
+                {name: 'Ireland', code: 'IE', lat: 53.0, lng: -8.0},
+                {name: 'Italy', code: 'IT', lat: 42.8333, lng: 12.8333},
+                {name: 'Latvia', code: 'LV', lat: 57.0, lng: 25.0},
+                {name: 'Liechtenstein', code: 'LI', lat: 47.1667, lng: 9.5333},
+                {name: 'Lithuania', code: 'LT', lat: 56.0, lng: 24.0},
+                {name: 'Luxembourg', code: 'LU', lat: 49.75, lng: 6.1667},
+                {name: 'Malta', code: 'MT', lat: 35.8333, lng: 14.5833},
+                {name: 'Moldova', code: 'MD', lat: 47.0, lng: 29.0},
+                {name: 'Monaco', code: 'MC', lat: 43.7333, lng: 7.4},
+                {name: 'Montenegro', code: 'ME', lat: 42.0, lng: 19.0},
+                {name: 'Netherlands', code: 'NL', lat: 52.5, lng: 5.75},
+                {name: 'North Macedonia', code: 'MK', lat: 41.8333, lng: 22.0},
+                {name: 'Norway', code: 'NO', lat: 62.0, lng: 10.0},
+                {name: 'Poland', code: 'PL', lat: 52.0, lng: 20.0},
+                {name: 'Portugal', code: 'PT', lat: 39.5, lng: -8.0},
+                {name: 'Romania', code: 'RO', lat: 46.0, lng: 25.0},
+                {name: 'San Marino', code: 'SM', lat: 43.7667, lng: 12.4167},
+                {name: 'Serbia', code: 'RS', lat: 44.0, lng: 21.0},
+                {name: 'Slovakia', code: 'SK', lat: 48.6667, lng: 19.5},
+                {name: 'Slovenia', code: 'SI', lat: 46.0, lng: 15.0},
+                {name: 'Spain', code: 'ES', lat: 40.0, lng: -4.0},
+                {name: 'Sweden', code: 'SE', lat: 62.0, lng: 15.0},
+                {name: 'Switzerland', code: 'CH', lat: 47.0, lng: 8.0},
+                {name: 'Turkey', code: 'TR', lat: 39.0, lng: 35.0},
+                {name: 'Ukraine', code: 'UA', lat: 49.0, lng: 32.0},
+                {name: 'United Kingdom', code: 'GB', lat: 54.0, lng: -2.0}
+            ],
+            asia: [
+                {name: 'Afghanistan', code: 'AF', lat: 33.0, lng: 65.0},
+                {name: 'Armenia', code: 'AM', lat: 40.0, lng: 45.0},
+                {name: 'Azerbaijan', code: 'AZ', lat: 40.5, lng: 47.5},
+                {name: 'Bahrain', code: 'BH', lat: 26.0, lng: 50.55},
+                {name: 'Bangladesh', code: 'BD', lat: 24.0, lng: 90.0},
+                {name: 'Bhutan', code: 'BT', lat: 27.5, lng: 90.5},
+                {name: 'Brunei', code: 'BN', lat: 4.5, lng: 114.6667},
+                {name: 'Cambodia', code: 'KH', lat: 13.0, lng: 105.0},
+                {name: 'China', code: 'CN', lat: 35.0, lng: 105.0},
+                {name: 'Cyprus', code: 'CY', lat: 35.0, lng: 33.0},
+                {name: 'Georgia', code: 'GE', lat: 42.0, lng: 43.5},
+                {name: 'India', code: 'IN', lat: 20.0, lng: 77.0},
+                {name: 'Indonesia', code: 'ID', lat: -5.0, lng: 120.0},
+                {name: 'Iran', code: 'IR', lat: 32.0, lng: 53.0},
+                {name: 'Iraq', code: 'IQ', lat: 33.0, lng: 44.0},
+                {name: 'Israel', code: 'IL', lat: 31.5, lng: 34.75},
+                {name: 'Japan', code: 'JP', lat: 36.0, lng: 138.0},
+                {name: 'Jordan', code: 'JO', lat: 31.0, lng: 36.0},
+                {name: 'Kazakhstan', code: 'KZ', lat: 48.0, lng: 68.0},
+                {name: 'Kuwait', code: 'KW', lat: 29.3375, lng: 47.6581},
+                {name: 'Kyrgyzstan', code: 'KG', lat: 41.0, lng: 75.0},
+                {name: 'Laos', code: 'LA', lat: 18.0, lng: 105.0},
+                {name: 'Lebanon', code: 'LB', lat: 33.8333, lng: 35.8333},
+                {name: 'Malaysia', code: 'MY', lat: 2.5, lng: 112.5},
+                {name: 'Maldives', code: 'MV', lat: 3.25, lng: 73.0},
+                {name: 'Mongolia', code: 'MN', lat: 46.0, lng: 105.0},
+                {name: 'Myanmar', code: 'MM', lat: 22.0, lng: 98.0},
+                {name: 'Nepal', code: 'NP', lat: 28.0, lng: 84.0},
+                {name: 'North Korea', code: 'KP', lat: 40.0, lng: 127.0},
+                {name: 'Oman', code: 'OM', lat: 21.0, lng: 57.0},
+                {name: 'Pakistan', code: 'PK', lat: 30.0, lng: 70.0},
+                {name: 'Palestine', code: 'PS', lat: 32.0, lng: 35.25},
+                {name: 'Philippines', code: 'PH', lat: 13.0, lng: 122.0},
+                {name: 'Qatar', code: 'QA', lat: 25.5, lng: 51.25},
+                {name: 'Russia', code: 'RU', lat: 60.0, lng: 100.0},
+                {name: 'Saudi Arabia', code: 'SA', lat: 25.0, lng: 45.0},
+                {name: 'Singapore', code: 'SG', lat: 1.3667, lng: 103.8},
+                {name: 'South Korea', code: 'KR', lat: 37.0, lng: 127.5},
+                {name: 'Sri Lanka', code: 'LK', lat: 7.0, lng: 81.0},
+                {name: 'Syria', code: 'SY', lat: 35.0, lng: 38.0},
+                {name: 'Taiwan', code: 'TW', lat: 23.5, lng: 121.0},
+                {name: 'Tajikistan', code: 'TJ', lat: 39.0, lng: 71.0},
+                {name: 'Thailand', code: 'TH', lat: 15.0, lng: 100.0},
+                {name: 'Timor-Leste', code: 'TL', lat: -8.55, lng: 125.5167},
+                {name: 'Turkey', code: 'TR', lat: 39.0, lng: 35.0},
+                {name: 'Turkmenistan', code: 'TM', lat: 40.0, lng: 60.0},
+                {name: 'United Arab Emirates', code: 'AE', lat: 24.0, lng: 54.0},
+                {name: 'Uzbekistan', code: 'UZ', lat: 41.0, lng: 64.0},
+                {name: 'Vietnam', code: 'VN', lat: 16.0, lng: 106.0},
+                {name: 'Yemen', code: 'YE', lat: 15.0, lng: 48.0}
+            ],
+            africa: [
+                {name: 'Algeria', code: 'DZ', lat: 28.0, lng: 3.0},
+                {name: 'Angola', code: 'AO', lat: -12.5, lng: 18.5},
+                {name: 'Benin', code: 'BJ', lat: 9.5, lng: 2.25},
+                {name: 'Botswana', code: 'BW', lat: -22.0, lng: 24.0},
+                {name: 'Burkina Faso', code: 'BF', lat: 13.0, lng: -2.0},
+                {name: 'Burundi', code: 'BI', lat: -3.5, lng: 30.0},
+                {name: 'Cabo Verde', code: 'CV', lat: 16.0, lng: -24.0},
+                {name: 'Cameroon', code: 'CM', lat: 6.0, lng: 12.0},
+                {name: 'Central African Republic', code: 'CF', lat: 7.0, lng: 21.0},
+                {name: 'Chad', code: 'TD', lat: 15.0, lng: 19.0},
+                {name: 'Comoros', code: 'KM', lat: -12.1667, lng: 44.25},
+                {name: 'Congo', code: 'CG', lat: -1.0, lng: 15.0},
+                {name: 'Democratic Republic of the Congo', code: 'CD', lat: 0.0, lng: 25.0},
+                {name: 'Djibouti', code: 'DJ', lat: 11.5, lng: 43.0},
+                {name: 'Egypt', code: 'EG', lat: 27.0, lng: 30.0},
+                {name: 'Equatorial Guinea', code: 'GQ', lat: 2.0, lng: 10.0},
+                {name: 'Eritrea', code: 'ER', lat: 15.0, lng: 39.0},
+                {name: 'Eswatini', code: 'SZ', lat: -26.5, lng: 31.5},
+                {name: 'Ethiopia', code: 'ET', lat: 8.0, lng: 38.0},
+                {name: 'Gabon', code: 'GA', lat: -1.0, lng: 11.75},
+                {name: 'Gambia', code: 'GM', lat: 13.4667, lng: -16.5667},
+                {name: 'Ghana', code: 'GH', lat: 8.0, lng: -2.0},
+                {name: 'Guinea', code: 'GN', lat: 11.0, lng: -10.0},
+                {name: 'Guinea-Bissau', code: 'GW', lat: 12.0, lng: -15.0},
+                {name: 'Ivory Coast', code: 'CI', lat: 8.0, lng: -5.0},
+                {name: 'Kenya', code: 'KE', lat: 1.0, lng: 38.0},
+                {name: 'Lesotho', code: 'LS', lat: -29.5, lng: 28.5},
+                {name: 'Liberia', code: 'LR', lat: 6.5, lng: -9.5},
+                {name: 'Libya', code: 'LY', lat: 25.0, lng: 17.0},
+                {name: 'Madagascar', code: 'MG', lat: -20.0, lng: 47.0},
+                {name: 'Malawi', code: 'MW', lat: -13.5, lng: 34.0},
+                {name: 'Mali', code: 'ML', lat: 17.0, lng: -4.0},
+                {name: 'Mauritania', code: 'MR', lat: 20.0, lng: -12.0},
+                {name: 'Mauritius', code: 'MU', lat: -20.2833, lng: 57.55},
+                {name: 'Morocco', code: 'MA', lat: 32.0, lng: -5.0},
+                {name: 'Mozambique', code: 'MZ', lat: -18.25, lng: 35.0},
+                {name: 'Namibia', code: 'NA', lat: -22.0, lng: 17.0},
+                {name: 'Niger', code: 'NE', lat: 16.0, lng: 8.0},
+                {name: 'Nigeria', code: 'NG', lat: 10.0, lng: 8.0},
+                {name: 'Rwanda', code: 'RW', lat: -2.0, lng: 30.0},
+                {name: 'Sao Tome and Principe', code: 'ST', lat: 1.0, lng: 7.0},
+                {name: 'Senegal', code: 'SN', lat: 14.0, lng: -14.0},
+                {name: 'Seychelles', code: 'SC', lat: -4.5833, lng: 55.6667},
+                {name: 'Sierra Leone', code: 'SL', lat: 8.5, lng: -11.5},
+                {name: 'Somalia', code: 'SO', lat: 10.0, lng: 49.0},
+                {name: 'South Africa', code: 'ZA', lat: -29.0, lng: 24.0},
+                {name: 'South Sudan', code: 'SS', lat: 8.0, lng: 30.0},
+                {name: 'Sudan', code: 'SD', lat: 15.0, lng: 30.0},
+                {name: 'Tanzania', code: 'TZ', lat: -6.0, lng: 35.0},
+                {name: 'Togo', code: 'TG', lat: 8.0, lng: 1.1667},
+                {name: 'Tunisia', code: 'TN', lat: 34.0, lng: 9.0},
+                {name: 'Uganda', code: 'UG', lat: 1.0, lng: 32.0},
+                {name: 'Zambia', code: 'ZM', lat: -15.0, lng: 30.0},
+                {name: 'Zimbabwe', code: 'ZW', lat: -20.0, lng: 30.0}
+            ],
+            oceania: [
+                {name: 'Australia', code: 'AU', lat: -27.0, lng: 133.0},
+                {name: 'Fiji', code: 'FJ', lat: -18.0, lng: 175.0},
+                {name: 'Kiribati', code: 'KI', lat: 1.4167, lng: 173.0},
+                {name: 'Marshall Islands', code: 'MH', lat: 9.0, lng: 168.0},
+                {name: 'Micronesia', code: 'FM', lat: 6.9167, lng: 158.25},
+                {name: 'Nauru', code: 'NR', lat: -0.5333, lng: 166.9167},
+                {name: 'New Zealand', code: 'NZ', lat: -41.0, lng: 174.0},
+                {name: 'Palau', code: 'PW', lat: 7.5, lng: 134.5},
+                {name: 'Papua New Guinea', code: 'PG', lat: -6.0, lng: 147.0},
+                {name: 'Samoa', code: 'WS', lat: -13.5833, lng: -172.3333},
+                {name: 'Solomon Islands', code: 'SB', lat: -8.0, lng: 159.0},
+                {name: 'Tonga', code: 'TO', lat: -20.0, lng: -175.0},
+                {name: 'Tuvalu', code: 'TV', lat: -8.0, lng: 178.0},
+                {name: 'Vanuatu', code: 'VU', lat: -16.0, lng: 167.0}
+            ]
+        };
+
+        // Variables globales
+        let map;
+        let miniMap;
+        let visitedCountries = new Set();
+        let countryMarkers = {};
+        let continentChart;
+        let travelHistory = {};
+        let travelDiary = {};
+        let yearChart;
+
+        // Inicializar la aplicación
+        function initApp() {
+            loadCountryLists();
+            loadSavedData();
+            updateStats();
+            initMiniMap();
+            initTravelData();
+        }
+
+        // Inicializar el mini mapa
+        function initMiniMap() {
+            if (document.getElementById('miniMap')) {
+                miniMap = L.map('miniMap').setView([20, 0], 1);
+                
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors'
+                }).addTo(miniMap);
+
+                // Añadir marcadores para países visitados
+                Object.entries(countries).forEach(([continent, countryList]) => {
+                    countryList.forEach(country => {
+                        if (visitedCountries.has(country.code)) {
+                            const marker = L.marker([country.lat, country.lng], {
+                                title: country.name
+                            }).addTo(miniMap);
+                        }
+                    });
+                });
+            }
+        }
+
+        // Inicializar el mapa principal
+        function initMainMap() {
+            if (document.getElementById('map') && !map) {
+                map = L.map('map').setView([20, 0], 2);
+                
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors'
+                }).addTo(map);
+
+                // Añadir marcadores para todos los países
+                Object.entries(countries).forEach(([continent, countryList]) => {
+                    countryList.forEach(country => {
+                        const marker = L.marker([country.lat, country.lng], {
+                            title: country.name
+                        }).addTo(map);
+                        
+                        marker.on('click', () => toggleCountry(country));
+                        countryMarkers[country.code] = marker;
+                    });
+                });
+            }
+        }
+
+        // Funciones del menú
+        function toggleMenu() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+
+        function closeMenu() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            
+            sidebar.classList.remove('active');
+            overlay.classList.remove('active');
+        }
+
+        // Funciones de vista
+        function showDashboard(event) {
+            if (event) event.preventDefault();
+            
+            document.getElementById('dashboard-view').style.display = 'block';
+            document.getElementById('countries-view').style.display = 'none';
+            document.getElementById('chartContainer').style.display = 'none';
+            
+            // Actualizar navegación
+            document.querySelectorAll('.menu-nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            closeMenu();
+            
+            // Actualizar mini mapa
+            updateMiniMap();
+        }
+
+        function showCountries(event) {
+            if (event) event.preventDefault();
+            
+            document.getElementById('dashboard-view').style.display = 'none';
+            document.getElementById('countries-view').style.display = 'block';
+            document.getElementById('chartContainer').style.display = 'none';
+            
+            // Actualizar navegación
+            document.querySelectorAll('.menu-nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            closeMenu();
+            
+            // Inicializar mapa si no existe
+            setTimeout(() => {
+                initMainMap();
+                updateMapMarkers();
+            }, 100);
+        }
+
+        function showMap(event) {
+            showCountries(event);
+            setTimeout(() => {
+                if (map) {
+                    map.invalidateSize();
+                }
+            }, 100);
+        }
+
+        function showStats(event) {
+            if (event) event.preventDefault();
+            
+            document.getElementById('dashboard-view').style.display = 'none';
+            document.getElementById('countries-view').style.display = 'block';
+            document.getElementById('chartContainer').style.display = 'block';
+            
+            // Actualizar navegación
+            document.querySelectorAll('.menu-nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            closeMenu();
+            
+            // Inicializar mapa y gráfico
+            setTimeout(() => {
+                initMainMap();
+                updateMapMarkers();
+                if (!continentChart) {
+                    initChart();
+                }
+            }, 100);
+        }
+
+        // Actualizar mini mapa
+        function updateMiniMap() {
+            if (miniMap) {
+                // Limpiar marcadores existentes
+                miniMap.eachLayer(layer => {
+                    if (layer instanceof L.Marker) {
+                        miniMap.removeLayer(layer);
+                    }
+                });
+                
+                // Añadir marcadores para países visitados
+                Object.entries(countries).forEach(([continent, countryList]) => {
+                    countryList.forEach(country => {
+                        if (visitedCountries.has(country.code)) {
+                            const marker = L.marker([country.lat, country.lng], {
+                                title: country.name
+                            }).addTo(miniMap);
+                        }
+                    });
+                });
+            }
+        }
+
+        // Actualizar marcadores del mapa principal
+        function updateMapMarkers() {
+            if (map) {
+                Object.entries(countries).forEach(([continent, countryList]) => {
+                    countryList.forEach(country => {
+                        if (countryMarkers[country.code]) {
+                            const marker = countryMarkers[country.code];
+                            if (visitedCountries.has(country.code)) {
+                                marker.setIcon(L.icon({
+                                    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+                                    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                                    iconSize: [25, 41],
+                                    iconAnchor: [12, 41],
+                                    popupAnchor: [1, -34],
+                                    shadowSize: [41, 41]
+                                }));
+                            } else {
+                                marker.setIcon(L.icon({
+                                    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
+                                    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                                    iconSize: [25, 41],
+                                    iconAnchor: [12, 41],
+                                    popupAnchor: [1, -34],
+                                    shadowSize: [41, 41]
+                                }));
+                            }
+                        }
+                    });
+                });
+            }
+        }
+
+        // Cargar listas de países en el sidebar
+        function loadCountryLists() {
+            Object.entries(countries).forEach(([continent, countryList]) => {
+                const container = document.getElementById(`${continent}-list`);
+                
+                countryList.forEach(country => {
+                    const item = document.createElement('div');
+                    item.className = 'country-item';
+                    item.innerHTML = `
+                        <input type="checkbox" id="${country.code}" onchange="toggleCountry(${JSON.stringify(country).replace(/"/g, '&quot;')})">
+                        <label for="${country.code}">${country.name}</label>
+                    `;
+                    container.appendChild(item);
+                });
+            });
+        }
+
+        // Toggle país visitado
+        function toggleCountry(country) {
+            const checkbox = document.getElementById(country.code);
+            if (!checkbox) return;
+            
+            const item = checkbox.parentElement;
+            
+            if (visitedCountries.has(country.code)) {
+                visitedCountries.delete(country.code);
+                checkbox.checked = false;
+                item.classList.remove('visited');
+                
+                // Resetear color del marcador
+                if (countryMarkers[country.code]) {
+                    countryMarkers[country.code].setIcon(L.icon({
+                        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
+                        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                        iconSize: [25, 41],
+                        iconAnchor: [12, 41],
+                        popupAnchor: [1, -34],
+                        shadowSize: [41, 41]
+                    }));
+                }
+            } else {
+                visitedCountries.add(country.code);
+                checkbox.checked = true;
+                item.classList.add('visited');
+                
+                // Inicializar datos de viaje y diario si no existen
+                if (!travelHistory[country.code]) {
+                    travelHistory[country.code] = {
+                        name: country.name,
+                        visits: []
+                    };
+                }
+                
+                if (!travelDiary[country.code]) {
+                    travelDiary[country.code] = {
+                        name: country.name,
+                        notes: '',
+                        photos: [],
+                        favoritePlaces: []
+                    };
+                }
+                
+                // Cambiar color del marcador
+                if (countryMarkers[country.code]) {
+                    countryMarkers[country.code].setIcon(L.icon({
+                        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+                        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                        iconSize: [25, 41],
+                        iconAnchor: [12, 41],
+                        popupAnchor: [1, -34],
+                        shadowSize: [41, 41]
+                    }));
+                }
+            }
+            
+            updateStats();
+            saveData();
+            updateMiniMap();
+            updateChart();
+        }
+
+        // Actualizar estadísticas
+        function updateStats() {
+            const totalVisited = visitedCountries.size;
+            const totalCountries = Object.values(countries).reduce((sum, list) => sum + list.length, 0);
+            const percentage = ((totalVisited / totalCountries) * 100).toFixed(1);
+            
+            // Actualizar dashboard
+            const dashTotalElement = document.getElementById('dashTotalCountries');
+            const dashPercentageElement = document.getElementById('dashWorldPercentage');
+            const dashProgressElement = document.getElementById('dashProgressFill');
+            const dashProgressTextElement = document.getElementById('dashProgressText');
+            const dashContinentsElement = document.getElementById('dashTotalContinents');
+            
+            if (dashTotalElement) dashTotalElement.textContent = totalVisited;
+            if (dashPercentageElement) dashPercentageElement.textContent = percentage + '%';
+            if (dashProgressElement) dashProgressElement.style.width = percentage + '%';
+            if (dashProgressTextElement) dashProgressTextElement.textContent = `${totalVisited} de ${totalCountries} países visitados`;
+            
+            // Actualizar vista principal
+            const totalElement = document.getElementById('totalCountries');
+            const percentageElement = document.getElementById('worldPercentage');
+            const progressElement = document.getElementById('progressFill');
+            const progressTextElement = document.getElementById('progressText');
+            const continentsElement = document.getElementById('totalContinents');
+            
+            if (totalElement) totalElement.textContent = totalVisited;
+            if (percentageElement) percentageElement.textContent = percentage + '%';
+            if (progressElement) progressElement.style.width = percentage + '%';
+            if (progressTextElement) progressTextElement.textContent = `${totalVisited} de ${totalCountries} países visitados`;
+            
+            // Calcular continentes visitados
+            const continentsVisited = new Set();
+            Object.entries(countries).forEach(([continent, countryList]) => {
+                countryList.forEach(country => {
+                    if (visitedCountries.has(country.code)) {
+                        continentsVisited.add(continent);
+                    }
+                });
+            });
+            
+            if (dashContinentsElement) dashContinentsElement.textContent = continentsVisited.size;
+            if (continentsElement) continentsElement.textContent = continentsVisited.size;
+            
+            // Actualizar lista de países recientes
+            updateRecentCountries();
+        }
+
+        // Actualizar lista de países recientes
+        function updateRecentCountries() {
+            const recentContainer = document.getElementById('recentCountries');
+            if (!recentContainer) return;
+            
+            if (visitedCountries.size === 0) {
+                recentContainer.innerHTML = '<div class="country-tag">Selecciona países para verlos aquí</div>';
+                return;
+            }
+            
+            const visitedCountryNames = [];
+            Object.entries(countries).forEach(([continent, countryList]) => {
+                countryList.forEach(country => {
+                    if (visitedCountries.has(country.code)) {
+                        visitedCountryNames.push(country.name);
+                    }
+                });
+            });
+            
+            // Mostrar hasta 12 países recientes
+            const recentCountries = visitedCountryNames.slice(0, 12);
+            recentContainer.innerHTML = recentCountries.map(country => 
+                `<div class="country-tag visited">${country}</div>`
+            ).join('');
+            
+            if (visitedCountryNames.length > 12) {
+                recentContainer.innerHTML += `<div class="country-tag">+${visitedCountryNames.length - 12} más</div>`;
+            }
+        }
+
+        // Inicializar gráfico
+        function initChart() {
+            const ctx = document.getElementById('continentChart').getContext('2d');
+            continentChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['América', 'Europa', 'Asia', 'África', 'Oceanía'],
+                    datasets: [{
+                        data: [0, 0, 0, 0, 0],
+                        backgroundColor: [
+                            '#ff385c', // Rausch Red
+                            '#222222', // Near Black
+                            '#428bff', // Legal Blue
+                            '#6a6a6a', // Secondary Gray
+                            '#f2f2f2'  // Light Surface
+                        ],
+                        borderWidth: 0,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                fontFamily: 'Inter, sans-serif',
+                                fontSize: 14,
+                                padding: 20,
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        title: {
+                            display: false
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+            
+            updateChart();
+        }
+
+        // Actualizar gráfico
+        function updateChart() {
+            const continentCounts = {
+                america: 0,
+                europe: 0,
+                asia: 0,
+                africa: 0,
+                oceania: 0
+            };
+            
+            Object.entries(countries).forEach(([continent, countryList]) => {
+                countryList.forEach(country => {
+                    if (visitedCountries.has(country.code)) {
+                        continentCounts[continent]++;
+                    }
+                });
+            });
+            
+            continentChart.data.datasets[0].data = [
+                continentCounts.america,
+                continentCounts.europe,
+                continentCounts.asia,
+                continentCounts.africa,
+                continentCounts.oceania
+            ];
+            
+            continentChart.update();
+        }
+
+        // Guardar datos en LocalStorage
+        function saveData() {
+            const data = {
+                visitedCountries: Array.from(visitedCountries)
+            };
+            localStorage.setItem('travelTrackerData', JSON.stringify(data));
+        }
+
+        // Cargar datos guardados
+        function loadSavedData() {
+            const savedData = localStorage.getItem('travelTrackerData');
+            if (savedData) {
+                const data = JSON.parse(savedData);
+                visitedCountries = new Set(data.visitedCountries);
+                
+                // Actualizar UI
+                visitedCountries.forEach(countryCode => {
+                    const checkbox = document.getElementById(countryCode);
+                    if (checkbox) {
+                        checkbox.checked = true;
+                        checkbox.parentElement.classList.add('visited');
+                    }
+                    
+                    // Actualizar marcadores si el mapa existe
+                    if (countryMarkers[countryCode]) {
+                        Object.entries(countries).forEach(([continent, countryList]) => {
+                            const country = countryList.find(c => c.code === countryCode);
+                            if (country && countryMarkers[countryCode]) {
+                                countryMarkers[countryCode].setIcon(L.icon({
+                                    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+                                    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                                    iconSize: [25, 41],
+                                    iconAnchor: [12, 41],
+                                    popupAnchor: [1, -34],
+                                    shadowSize: [41, 41]
+                                }));
+                            }
+                        });
+                    }
+                });
+            }
+        }
+
+        // Exportar datos
+        function exportData() {
+            alert('¡Función de exportación implementada! En una versión completa, esto exportaría tu mapa como imagen.');
+        }
+
+        // Resetear datos
+        function resetData() {
+            if (confirm('¿Estás seguro de que quieres reiniciar todos tus datos?')) {
+                visitedCountries.clear();
+                localStorage.removeItem('travelTrackerData');
+                location.reload();
+            }
+        }
+
+        // Compartir progreso
+        function shareProgress() {
+            const totalVisited = visitedCountries.size;
+            const totalCountries = Object.values(countries).reduce((sum, list) => sum + list.length, 0);
+            const percentage = ((totalVisited / totalCountries) * 100).toFixed(1);
+            
+            const text = `¡He visitado ${totalVisited} de ${totalCountries} países (${percentage}%) usando mi Travel Tracker! 🌍✈️`;
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Mi Travel Tracker',
+                    text: text
+                });
+            } else {
+                // Copiar al portapapeles
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('Texto copiado al portapapeles: ' + text);
+                });
+            }
+        }
+
+        // Inicializar gráfico
+        function initChart() {
+            const ctx = document.getElementById('continentChart');
+            if (!ctx) return;
+            
+            const chartCtx = ctx.getContext('2d');
+            continentChart = new Chart(chartCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['América', 'Europa', 'Asia', 'África', 'Oceanía'],
+                    datasets: [{
+                        data: [0, 0, 0, 0, 0],
+                        backgroundColor: [
+                            '#ff385c', // Rausch Red
+                            '#222222', // Near Black
+                            '#428bff', // Legal Blue
+                            '#6a6a6a', // Secondary Gray
+                            '#f2f2f2'  // Light Surface
+                        ],
+                        borderWidth: 0,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                fontFamily: 'Inter, sans-serif',
+                                fontSize: 12,
+                                padding: 12,
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        title: {
+                            display: false
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+            
+            updateChart();
+        }
+
+        // Actualizar gráfico
+        function updateChart() {
+            if (!continentChart) return;
+            
+            const continentCounts = {
+                america: 0,
+                europe: 0,
+                asia: 0,
+                africa: 0,
+                oceania: 0
+            };
+            
+            Object.entries(countries).forEach(([continent, countryList]) => {
+                countryList.forEach(country => {
+                    if (visitedCountries.has(country.code)) {
+                        continentCounts[continent]++;
+                    }
+                });
+            });
+            
+            continentChart.data.datasets[0].data = [
+                continentCounts.america,
+                continentCounts.europe,
+                continentCounts.asia,
+                continentCounts.africa,
+                continentCounts.oceania
+            ];
+            
+            continentChart.update();
+        }
+
+        // Funciones para nuevas vistas
+        function showTravelHistory(event) {
+            if (event) event.preventDefault();
+            
+            document.getElementById('dashboard-view').style.display = 'none';
+            document.getElementById('countries-view').style.display = 'none';
+            document.getElementById('chartContainer').style.display = 'none';
+            document.getElementById('travel-history-view').style.display = 'block';
+            document.getElementById('travel-diary-view').style.display = 'none';
+            
+            // Actualizar navegación
+            document.querySelectorAll('.menu-nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            closeMenu();
+            updateTravelHistory();
+        }
+
+        function showTravelDiary(event) {
+            if (event) event.preventDefault();
+            
+            document.getElementById('dashboard-view').style.display = 'none';
+            document.getElementById('countries-view').style.display = 'none';
+            document.getElementById('chartContainer').style.display = 'none';
+            document.getElementById('travel-history-view').style.display = 'none';
+            document.getElementById('travel-diary-view').style.display = 'block';
+            
+            // Actualizar navegación
+            document.querySelectorAll('.menu-nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            closeMenu();
+            updateTravelDiary();
+            updateCountrySelect();
+        }
+
+        // Inicializar datos de viaje
+        function initTravelData() {
+            const savedHistory = localStorage.getItem('travelTrackerHistory');
+            const savedDiary = localStorage.getItem('travelTrackerDiary');
+            
+            if (savedHistory) {
+                travelHistory = JSON.parse(savedHistory);
+            }
+            
+            if (savedDiary) {
+                travelDiary = JSON.parse(savedDiary);
+            }
+        }
+
+        // Actualizar historial de viajes
+        function updateTravelHistory() {
+            updateTimeline();
+            updateYearlyStats();
+            updateCountriesWithDates();
+        }
+
+        // Actualizar línea de tiempo
+        function updateTimeline() {
+            const timeline = document.getElementById('travelTimeline');
+            if (!timeline) return;
+            
+            const trips = [];
+            
+            Object.entries(travelHistory).forEach(([countryCode, data]) => {
+                if (data.visits) {
+                    data.visits.forEach(visit => {
+                        trips.push({
+                            country: data.name,
+                            countryCode: countryCode,
+                            startDate: visit.startDate,
+                            endDate: visit.endDate
+                        });
+                    });
+                }
+            });
+            
+            // Ordenar viajes por fecha
+            trips.sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
+            
+            if (trips.length === 0) {
+                timeline.innerHTML = '<p style="text-align: center; color: var(--palette-text-secondary);">Agrega fechas de viaje para ver tu línea de tiempo aquí</p>';
+                return;
+            }
+            
+            let timelineHTML = '<div class="timeline">';
+            
+            trips.forEach(trip => {
+                const startDate = new Date(trip.startDate);
+                const endDate = new Date(trip.endDate);
+                const duration = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
+                
+                timelineHTML += `
+                    <div class="timeline-item">
+                        <div class="timeline-date">${formatDate(startDate)}</div>
+                        <div class="timeline-content">
+                            <strong>${trip.country}</strong>
+                            <div style="font-size: 12px; color: var(--palette-text-secondary);">
+                                ${duration} día${duration !== 1 ? 's' : ''}
+                            </div>
+                            <div class="timeline-countries">
+                                <span class="timeline-country">${trip.country}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            timelineHTML += '</div>';
+            timeline.innerHTML = timelineHTML;
+        }
+
+        // Actualizar estadísticas anuales
+        function updateYearlyStats() {
+            const yearlyData = {};
+            
+            Object.entries(travelHistory).forEach(([countryCode, data]) => {
+                if (data.visits) {
+                    data.visits.forEach(visit => {
+                        const year = new Date(visit.startDate).getFullYear();
+                        if (!yearlyData[year]) {
+                            yearlyData[year] = { trips: 0, days: 0, countries: new Set() };
+                        }
+                        yearlyData[year].trips++;
+                        yearlyData[year].countries.add(countryCode);
+                        
+                        const startDate = new Date(visit.startDate);
+                        const endDate = new Date(visit.endDate);
+                        const duration = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
+                        yearlyData[year].days += duration;
+                    });
+                }
+            });
+            
+            // Calcular totales
+            let totalTrips = 0;
+            let totalDays = 0;
+            
+            Object.values(yearlyData).forEach(data => {
+                totalTrips += data.trips;
+                totalDays += data.days;
+            });
+            
+            document.getElementById('totalTrips').textContent = totalTrips;
+            document.getElementById('totalDays').textContent = totalDays;
+            document.getElementById('avgTripLength').textContent = totalTrips > 0 ? Math.round(totalDays / totalTrips) : 0;
+            
+            // Crear gráfico anual
+            createYearChart(yearlyData);
+        }
+
+        // Crear gráfico anual
+        function createYearChart(yearlyData) {
+            const ctx = document.getElementById('yearChart');
+            if (!ctx) return;
+            
+            const years = Object.keys(yearlyData).sort();
+            const trips = years.map(year => yearlyData[year].trips);
+            const days = years.map(year => yearlyData[year].days);
+            
+            if (yearChart) {
+                yearChart.destroy();
+            }
+            
+            yearChart = new Chart(ctx.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: years,
+                    datasets: [
+                        {
+                            label: 'Viajes',
+                            data: trips,
+                            backgroundColor: 'rgba(255, 56, 92, 0.8)',
+                            borderColor: 'rgba(255, 56, 92, 1)',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Días',
+                            data: days,
+                            backgroundColor: 'rgba(66, 139, 255, 0.8)',
+                            borderColor: 'rgba(66, 139, 255, 1)',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { size: 10 },
+                                padding: 10
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { font: { size: 10 } }
+                        },
+                        x: {
+                            ticks: { font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Actualizar países con fechas
+        function updateCountriesWithDates() {
+            const container = document.getElementById('countriesWithDates');
+            if (!container) return;
+            
+            const visitedWithDates = [];
+            
+            Object.entries(travelHistory).forEach(([countryCode, data]) => {
+                if (visitedCountries.has(countryCode) && data.visits) {
+                    visitedWithDates.push({
+                        name: data.name,
+                        code: countryCode,
+                        visits: data.visits
+                    });
+                }
+            });
+            
+            if (visitedWithDates.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: var(--palette-text-secondary);">Selecciona países y agrega fechas de visita</p>';
+                return;
+            }
+            
+            let html = '<div style="display: grid; gap: 12px;">';
+            
+            visitedWithDates.forEach(country => {
+                const totalDays = country.visits.reduce((sum, visit) => {
+                    const startDate = new Date(visit.startDate);
+                    const endDate = new Date(visit.endDate);
+                    return sum + Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
+                }, 0);
+                
+                html += `
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--palette-surface); border-radius: var(--radius-standard);">
+                        <div>
+                            <strong>${country.name}</strong>
+                            <div style="font-size: 12px; color: var(--palette-text-secondary);">
+                                ${country.visits.length} visita${country.visits.length !== 1 ? 's' : ''}, ${totalDays} día${totalDays !== 1 ? 's' : ''}
+                            </div>
+                        </div>
+                        <button onclick="editTravelDates('${country.code}')" style="background: var(--palette-bg-primary-core); color: white; border: none; padding: 6px 12px; border-radius: var(--radius-badge); font-size: 12px; cursor: pointer;">
+                            Editar fechas
+                        </button>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // Actualizar diario de viajes
+        function updateTravelDiary() {
+            const container = document.getElementById('diaryEntries');
+            if (!container) return;
+            
+            const entries = [];
+            
+            Object.entries(travelDiary).forEach(([countryCode, data]) => {
+                if (visitedCountries.has(countryCode)) {
+                    entries.push({
+                        name: data.name,
+                        code: countryCode,
+                        notes: data.notes || '',
+                        photos: data.photos || [],
+                        favoritePlaces: data.favoritePlaces || []
+                    });
+                }
+            });
+            
+            if (entries.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: var(--palette-text-secondary);">Agrega notas y fotos de tus viajes</p>';
+                return;
+            }
+            
+            let html = '';
+            
+            entries.forEach(entry => {
+                html += `
+                    <div class="diary-entry">
+                        <div class="diary-header">
+                            <div class="diary-country">${entry.name}</div>
+                            <div class="diary-actions">
+                                <button class="diary-btn diary-btn-edit" onclick="editDiaryEntry('${entry.code}')">
+                                    <i class="fas fa-edit"></i> Editar
+                                </button>
+                            </div>
+                        </div>
+                        <div class="diary-content">${entry.notes || 'Sin notas aún'}</div>
+                        ${entry.photos.length > 0 ? `
+                            <div class="diary-photos">
+                                ${entry.photos.map(photo => `<div class="diary-photo">📷</div>`).join('')}
+                            </div>
+                        ` : ''}
+                        ${entry.favoritePlaces.length > 0 ? `
+                            <div style="margin-top: 8px;">
+                                <strong>Lugares favoritos:</strong> ${entry.favoritePlaces.join(', ')}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        // Actualizar selector de países
+        function updateCountrySelect() {
+            const select = document.getElementById('countrySelect');
+            if (!select) return;
+            
+            select.innerHTML = '<option value="">Selecciona un país visitado...</option>';
+            
+            Object.entries(countries).forEach(([continent, countryList]) => {
+                countryList.forEach(country => {
+                    if (visitedCountries.has(country.code)) {
+                        const option = document.createElement('option');
+                        option.value = country.code;
+                        option.textContent = country.name;
+                        select.appendChild(option);
+                    }
+                });
+            });
+        }
+
+        // Cargar detalles de país
+        function loadCountryDetails() {
+            const select = document.getElementById('countrySelect');
+            const container = document.getElementById('countryDetails');
+            
+            if (!select || !container) return;
+            
+            const countryCode = select.value;
+            if (!countryCode) {
+                container.style.display = 'none';
+                return;
+            }
+            
+            const country = Object.values(countries).flat().find(c => c.code === countryCode);
+            const diaryData = travelDiary[countryCode] || {};
+            const historyData = travelHistory[countryCode] || {};
+            
+            container.style.display = 'block';
+            container.innerHTML = `
+                <div class="country-details-form">
+                    <div class="form-group">
+                        <label>País</label>
+                        <input type="text" value="${country.name}" readonly>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Notas personales</label>
+                        <textarea id="diaryNotes" placeholder="Agrega tus experiencias, recuerdos, recomendaciones...">${diaryData.notes || ''}</textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Lugares favoritos (separados por coma)</label>
+                        <input type="text" id="favoritePlaces" placeholder="Restaurantes, hoteles, atracciones..." value="${(diaryData.favoritePlaces || []).join(', ')}">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Fechas de visita</label>
+                        <div id="visitDates" style="display: grid; gap: 8px;">
+                            ${(historyData.visits || []).map((visit, index) => `
+                                <div style="display: flex; gap: 8px; align-items: center;">
+                                    <input type="date" value="${visit.startDate}" onchange="updateVisitDate('${countryCode}', ${index}, 'startDate', this.value)">
+                                    <span>a</span>
+                                    <input type="date" value="${visit.endDate}" onchange="updateVisitDate('${countryCode}', ${index}, 'endDate', this.value)">
+                                    <button onclick="removeVisit('${countryCode}', ${index})" style="background: var(--palette-text-primary-error); color: white; border: none; padding: 4px 8px; border-radius: var(--radius-badge); font-size: 12px; cursor: pointer;">Eliminar</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <button onclick="addVisit('${countryCode}')" style="background: var(--palette-bg-primary-core); color: white; border: none; padding: 6px 12px; border-radius: var(--radius-badge); font-size: 12px; cursor: pointer; margin-top: 8px;">
+                            + Agregar visita
+                        </button>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button class="btn-save" onclick="saveCountryDetails('${countryCode}')">Guardar</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Guardar detalles de país
+        function saveCountryDetails(countryCode) {
+            const notes = document.getElementById('diaryNotes').value;
+            const favoritePlaces = document.getElementById('favoritePlaces').value.split(',').map(p => p.trim()).filter(p => p);
+            
+            if (!travelDiary[countryCode]) {
+                const country = Object.values(countries).flat().find(c => c.code === countryCode);
+                travelDiary[countryCode] = {
+                    name: country.name,
+                    notes: '',
+                    photos: [],
+                    favoritePlaces: []
+                };
+            }
+            
+            travelDiary[countryCode].notes = notes;
+            travelDiary[countryCode].favoritePlaces = favoritePlaces;
+            
+            localStorage.setItem('travelTrackerDiary', JSON.stringify(travelDiary));
+            
+            // Mostrar mensaje de éxito
+            showNotification('¡Detalles guardados exitosamente!');
+            
+            // Actualizar vista
+            updateTravelDiary();
+        }
+
+        // Agregar visita
+        function addVisit(countryCode) {
+            if (!travelHistory[countryCode]) {
+                const country = Object.values(countries).flat().find(c => c.code === countryCode);
+                travelHistory[countryCode] = {
+                    name: country.name,
+                    visits: []
+                };
+            }
+            
+            const today = new Date().toISOString().split('T')[0];
+            travelHistory[countryCode].visits.push({
+                startDate: today,
+                endDate: today
+            });
+            
+            localStorage.setItem('travelTrackerHistory', JSON.stringify(travelHistory));
+            loadCountryDetails();
+        }
+
+        // Actualizar fecha de visita
+        function updateVisitDate(countryCode, visitIndex, field, value) {
+            if (!travelHistory[countryCode] || !travelHistory[countryCode].visits[visitIndex]) return;
+            
+            travelHistory[countryCode].visits[visitIndex][field] = value;
+            localStorage.setItem('travelTrackerHistory', JSON.stringify(travelHistory));
+            updateTravelHistory();
+        }
+
+        // Eliminar visita
+        function removeVisit(countryCode, visitIndex) {
+            if (!travelHistory[countryCode] || !travelHistory[countryCode].visits[visitIndex]) return;
+            
+            travelHistory[countryCode].visits.splice(visitIndex, 1);
+            
+            if (travelHistory[countryCode].visits.length === 0) {
+                delete travelHistory[countryCode];
+            }
+            
+            localStorage.setItem('travelTrackerHistory', JSON.stringify(travelHistory));
+            loadCountryDetails();
+            updateTravelHistory();
+        }
+
+        // Editar fechas de viaje
+        function editTravelDates(countryCode) {
+            // Abrir modal con formulario de fechas
+            showTravelDatesModal(countryCode);
+        }
+
+        // Editar entrada de diario
+        function editDiaryEntry(countryCode) {
+            // Abrir modal con formulario de diario
+            showDiaryModal(countryCode);
+        }
+
+        // Mostrar modal de fechas de viaje
+        function showTravelDatesModal(countryCode) {
+            const modal = document.createElement('div');
+            modal.className = 'modal active';
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <div class="modal-title">Editar Fechas de Viaje</div>
+                        <button class="modal-close" onclick="closeModal()">&times;</button>
+                    </div>
+                    <div id="modalBody"></div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            const country = Object.values(countries).flat().find(c => c.code === countryCode);
+            const historyData = travelHistory[countryCode] || { visits: [] };
+            
+            document.getElementById('modalBody').innerHTML = `
+                <div class="country-details-form">
+                    <div class="form-group">
+                        <label>País</label>
+                        <input type="text" value="${country.name}" readonly>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Fechas de visita</label>
+                        <div id="modalVisitDates" style="display: grid; gap: 8px;">
+                            ${historyData.visits.map((visit, index) => `
+                                <div style="display: flex; gap: 8px; align-items: center;">
+                                    <input type="date" value="${visit.startDate}" onchange="updateModalVisitDate('${countryCode}', ${index}, 'startDate', this.value)">
+                                    <span>a</span>
+                                    <input type="date" value="${visit.endDate}" onchange="updateModalVisitDate('${countryCode}', ${index}, 'endDate', this.value)">
+                                    <button onclick="removeModalVisit('${countryCode}', ${index})" style="background: var(--palette-text-primary-error); color: white; border: none; padding: 4px 8px; border-radius: var(--radius-badge); font-size: 12px; cursor: pointer;">Eliminar</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <button onclick="addModalVisit('${countryCode}')" style="background: var(--palette-bg-primary-core); color: white; border: none; padding: 6px 12px; border-radius: var(--radius-badge); font-size: 12px; cursor: pointer; margin-top: 8px;">
+                            + Agregar visita
+                        </button>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button class="btn-save" onclick="closeModal()">Cerrar</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Funciones del modal
+        function addModalVisit(countryCode) {
+            if (!travelHistory[countryCode]) {
+                const country = Object.values(countries).flat().find(c => c.code === countryCode);
+                travelHistory[countryCode] = {
+                    name: country.name,
+                    visits: []
+                };
+            }
+            
+            const today = new Date().toISOString().split('T')[0];
+            travelHistory[countryCode].visits.push({
+                startDate: today,
+                endDate: today
+            });
+            
+            localStorage.setItem('travelTrackerHistory', JSON.stringify(travelHistory));
+            showTravelDatesModal(countryCode);
+            updateTravelHistory();
+        }
+
+        function updateModalVisitDate(countryCode, visitIndex, field, value) {
+            updateVisitDate(countryCode, visitIndex, field, value);
+            showTravelDatesModal(countryCode);
+        }
+
+        function removeModalVisit(countryCode, visitIndex) {
+            removeVisit(countryCode, visitIndex);
+            if (travelHistory[countryCode]) {
+                showTravelDatesModal(countryCode);
+            } else {
+                closeModal();
+            }
+        }
+
+        function closeModal() {
+            const modal = document.querySelector('.modal');
+            if (modal) {
+                modal.remove();
+            }
+        }
+
+        // Utilidades
+        function formatDate(date) {
+            return date.toLocaleDateString('es-ES', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: var(--palette-bg-primary-core);
+                color: white;
+                padding: 12px 20px;
+                border-radius: var(--radius-standard);
+                box-shadow: var(--shadow-card);
+                z-index: 1000;
+                animation: slideIn 0.3s ease;
+            `;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        // Actualizar datos guardados para incluir travel history y diary
+        const originalSaveData = saveData;
+        function saveData() {
+            const data = {
+                visitedCountries: Array.from(visitedCountries),
+                travelHistory: travelHistory,
+                travelDiary: travelDiary
+            };
+            localStorage.setItem('travelTrackerData', JSON.stringify(data));
+        }
+
+        // Actualizar carga de datos guardados
+        const originalLoadSavedData = loadSavedData;
+        function loadSavedData() {
+            const savedData = localStorage.getItem('travelTrackerData');
+            if (savedData) {
+                const data = JSON.parse(savedData);
+                visitedCountries = new Set(data.visitedCountries || []);
+                travelHistory = data.travelHistory || {};
+                travelDiary = data.travelDiary || {};
+                
+                // Actualizar UI
+                visitedCountries.forEach(countryCode => {
+                    const checkbox = document.getElementById(countryCode);
+                    if (checkbox) {
+                        checkbox.checked = true;
+                        checkbox.parentElement.classList.add('visited');
+                    }
+                });
+            }
+        }
+
+        // Inicializar cuando se carga la página
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
